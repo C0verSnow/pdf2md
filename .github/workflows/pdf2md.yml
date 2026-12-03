@@ -1,0 +1,58 @@
+name: PDF to Markdown
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "input/**"
+      - "scripts/convert.py"
+      - "requirements.txt"
+      - ".github/workflows/pdf2md.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pdf2md-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Convert PDFs to Markdown
+        run: python scripts/convert.py
+
+      - name: Upload Markdown output artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: markdown-output
+          path: output/
+
+      - name: Commit and push converted Markdown
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add output/
+          if git diff --cached --quiet; then
+            echo "No Markdown changes to commit."
+          else
+            git commit -m "chore: convert PDFs to Markdown"
+            git push
+          fi
