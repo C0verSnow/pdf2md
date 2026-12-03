@@ -7,6 +7,15 @@ on:
     paths:
       - "input/**"
       - "scripts/convert.py"
+      - "tests/**"
+      - "requirements.txt"
+      - ".github/workflows/pdf2md.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "scripts/convert.py"
+      - "tests/**"
       - "requirements.txt"
       - ".github/workflows/pdf2md.yml"
   workflow_dispatch:
@@ -19,7 +28,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        run: pytest -v
+
   convert:
+    needs: test
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
